@@ -47,9 +47,11 @@ def parse_csv(text):
 
 def parse_markdown_table(text):
     lines = [l.strip() for l in text.splitlines() if l.strip().startswith("|")]
-    lines = [l for l in lines if not re.fullmatch(r"\|[\s:\-|]+\|?", l)]
-    cells = [[c.strip() for c in l.strip("|").split("|")] for l in lines]
+    # Only the outer pipes frame the row. Adjacent pipes delimit empty cells.
+    cells = [[c.strip() for c in line[1:].removesuffix("|").split("|")] for line in lines]
     if not cells: return []
+    if len(cells) > 1 and all(re.fullmatch(r":?-+:?", c) for c in cells[1]):
+        del cells[1]
     head = [_key(h) for h in cells[0]]
     return [_record(head, r, i) for i, r in enumerate(cells[1:], start=2)]
 
