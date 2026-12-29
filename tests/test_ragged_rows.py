@@ -33,6 +33,29 @@ class RaggedRows(unittest.TestCase):
         with self.assertRaises(ValueError):
             js.shape("|x|y|\n|-|-|\n|1|2|3|", "markdown")
 
+    def test_markdown_empty_leading_cells_keep_values_under_their_headers(self):
+        table = "|Name|Qty|Paid|\n|:---|---:|:---:|\n||2|yes|\n|||no"
+        self.assertEqual(js.shape(table)["data"], [
+            {"name": None, "qty": 2, "paid": True},
+            {"name": None, "qty": None, "paid": False},
+        ])
+
+    def test_markdown_empty_and_dash_rows_are_data_after_the_separator(self):
+        table = "|x|y|\n|---|---|\n|||\n| - | - |"
+        self.assertEqual(js.shape(table, "markdown")["data"], [
+            {"x": None, "y": None},
+            {"x": "-", "y": "-"},
+        ])
+
+    def test_markdown_empty_first_row_without_separator(self):
+        self.assertEqual(js.shape("|x|y|\n| | |")["data"],
+                         [{"x": None, "y": None}])
+
+    def test_markdown_extra_empty_cells_count_toward_row_width(self):
+        for row in ("||1|2|", "|1|2||", "||||"):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, "row 2 has 3 fields, expected 2"):
+                js.shape("|x|y|\n|-|-|\n" + row)
+
     def test_cli_long_row_is_clean_error(self):
         code, out, err = run_main(["--format", "csv"], "x,y\n1,2,3\n")
         self.assertEqual(code, 1)
